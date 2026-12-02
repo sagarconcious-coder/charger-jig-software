@@ -4,7 +4,7 @@
   const QR_FIELDS = [
     { key: "qr_code_1", label: "Control Board QR", prefix: "ADTAA" },
     { key: "qr_code_2", label: "Energy Meter QR", prefix: "ADTAB" },
-    { key: "qr_code_3", label: "Main Board QR", prefix: "ADTAC" },
+    { key: "qr_code_3", label: "Main Board QR", prefix: "ADTA" },
   ];
 
   let run = null;
@@ -198,6 +198,20 @@
     // mismatched board can never make it into the report.
     if (value && field && field.prefix && !value.startsWith(field.prefix)) {
       App.toast(`${field.label} must start with "${field.prefix}"`, "error");
+      value = "";
+      e.target.value = "";
+    }
+    // A short prefix (Main Board's "ADTA") also matches the longer prefixes
+    // of the other boards, so explicitly reject a value that belongs to
+    // another board's more specific prefix.
+    const otherBoard =
+      value && field && field.prefix &&
+      QR_FIELDS.find(
+        (f) => f !== field && f.prefix && f.prefix.length > field.prefix.length &&
+          f.prefix.startsWith(field.prefix) && value.startsWith(f.prefix)
+      );
+    if (otherBoard) {
+      App.toast(`That is a ${otherBoard.label} (starts with "${otherBoard.prefix}"), not a ${field.label}`, "error");
       value = "";
       e.target.value = "";
     }
